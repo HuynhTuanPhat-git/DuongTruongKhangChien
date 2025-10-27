@@ -822,8 +822,8 @@
             
             gameState = {
                 health: 3,
-                stability: 10,
-                budget: 10,
+                stability: 5,
+                budget: 5,
                 balance: 0,
                 stage: 1,
                 vehiclePosition: 50,
@@ -853,7 +853,7 @@
         function startGameLoop() {
             obstacleInterval = setInterval(() => {
                 if (!gameState.isPaused) spawnObstacle();
-            }, 1500);
+            }, 500);
 
             gameInterval = setInterval(() => {
                 if (!gameState.isPaused) {
@@ -861,7 +861,7 @@
                     checkCollisions();
                     gameState.timeSinceLastQuestion += 50;
                     
-                    if (gameState.timeSinceLastQuestion >= 5000 && gameState.stage <= 10) {
+                    if (gameState.timeSinceLastQuestion >= 10000 && gameState.stage <= 10) {
                         gameState.timeSinceLastQuestion = 0;
                         showStrategyQuestion();
                     }
@@ -885,7 +885,7 @@
             const canvasHeight = document.getElementById('gameCanvas').offsetHeight;
             
             gameState.obstacles.forEach((obs, index) => {
-                obs.top += 3;
+                obs.top += 9;
                 obs.element.style.top = obs.top + 'px';
                 
                 if (obs.top > canvasHeight) {
