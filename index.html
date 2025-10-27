@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đường Trường Kháng Chiến 🚛</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2F4F4F 0%, #1a1a1a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            max-width: 900px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #DC143C 0%, #8B0000 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header::before {
+            content: '⭐';
+            position: absolute;
+            left: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 2em;
+        }
+
+        .header::after {
+            content: '⭐';
+            position: absolute;
+            right: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 2em;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.9em;
+        }
+
+        .game-content {
+            padding: 30px;
+        }
+
+        /* Game Canvas */
+        .game-canvas {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: linear-gradient(180deg, #87CEEB 0%, #8FBC8F 50%, #654321 100%);
+            overflow: hidden;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 3px solid #8B4513;
+        }
+
+        .game-vehicle {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3em;
+            z-index: 10;
+            transition: left 0.1s ease;
+            filter: drop-shadow(0 5px 10px rgba(0,0,0,0.5));
+        }
+
+        .game-obstacle {
+            position: absolute;
+            font-size: 2.5em;
+            z-index: 5;
+            animation: rotate 0.5s linear infinite;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .game-road {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 80px;
+            background: repeating-linear-gradient(
+                90deg,
+                #555 0px,
+                #555 20px,
+                #777 20px,
+                #777 40px
+            );
+            z-index: 1;
+        }
+
+        .road-marking {
+            position: absolute;
+            bottom: 40px;
+            width: 60px;
+            height: 5px;
+            background: white;
+            animation: roadMove 1s linear infinite;
+        }
+
+        @keyframes roadMove {
+            0% { left: 100%; }
+            100% { left: -60px; }
+        }
+
+        .game-paused {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 20px 40px;
+            border-radius: 15px;
+            font-size: 1.5em;
+            font-weight: bold;
+            z-index: 100;
+            display: none;
+        }
+
+        /* HUD */
+        .controls-hint {
+            text-align: center;
+            padding: 12px;
+            background: #fff3cd;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .stage-display {
+            background: #DC143C;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .game-hud {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .hud-stat {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+
+        .hud-stat-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            font-size: 0.9em;
+        }
+
+        .hud-stat-value {
+            font-size: 1.6em;
+            font-weight: bold;
+            color: #DC143C;
+        }
+
+        .hud-stat-bar {
+            width: 100%;
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .hud-stat-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #DC143C, #8B0000);
+            transition: width 0.5s ease;
+        }
+
+        .balance-display {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .balance-title {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+        }
+
+        .balance-scale {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8em;
+        }
+
+        .balance-track {
+            flex: 1;
+            height: 28px;
+            background: linear-gradient(90deg, #dc3545 0%, #ffc107 50%, #28a745 100%);
+            border-radius: 14px;
+            position: relative;
+        }
+
+        .balance-pointer {
+            position: absolute;
+            top: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 18px;
+            height: 40px;
+            background: white;
+            border: 2px solid #333;
+            border-radius: 3px;
+            transition: left 0.5s ease;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+        }
+
+        .balance-pointer::after {
+            content: '🚛';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.9em;
+        }
+
+        /* Minigame Modal */
+        .minigame-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .minigame-content {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .minigame-timer {
+            text-align: center;
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #dc3545;
+            margin-bottom: 15px;
+        }
+
+        .minigame-question {
+            background: linear-gradient(135deg, #DC143C 0%, #8B0000 100%);
+            color: white;
+            padding: 18px;
+            border-radius: 15px;
+            margin-bottom: 18px;
+        }
+
+        .minigame-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .minigame-description {
+            line-height: 1.5;
+            font-size: 0.95em;
+        }
+
+        .minigame-relation {
+            background: rgba(255,255,255,0.2);
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 0.82em;
+            margin-top: 8px;
+        }
+
+        .choices {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .choice-btn {
+            background: white;
+            color: #333;
+            padding: 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.3s;
+            font-size: 0.95em;
+        }
+
+        .choice-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+            border-color: #DC143C;
+        }
+
+        .choice-title {
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        .choice-consequence {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        /* Repair Minigames */
+        .repair-game {
+            display: none;
+        }
+
+        .repair-grid, .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .repair-cell, .memory-card {
+            aspect-ratio: 1;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .repair-cell {
+            background: #e9ecef;
+            border: 3px solid #dee2e6;
+        }
+
+        .repair-cell:hover {
+            transform: scale(1.05);
+        }
+
+        .repair-cell.hole {
+            background: #dc3545;
+            border-color: #c82333;
+        }
+
+        .repair-cell.fixed {
+            background: #28a745;
+            border-color: #218838;
+        }
+
+        .memory-card {
+            background: #DC143C;
+            border: 3px solid #8B0000;
+            color: transparent;
+        }
+
+        .memory-card:hover {
+            transform: scale(1.05);
+        }
+
+        .memory-card.flipped {
+            background: white;
+            border-color: #DC143C;
+            color: #333;
+        }
+
+        .memory-card.matched {
+            background: #28a745;
+            border-color: #218838;
+            color: white;
+            cursor: default;
+        }
+
+        .sequence-display {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .sequence-btn {
+            aspect-ratio: 1;
+            background: #e9ecef;
+            border: 3px solid #dee2e6;
+            border-radius: 10px;
+            font-size: 1.8em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sequence-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .sequence-btn.active {
+            background: #DC143C;
+            border-color: #8B0000;
+            transform: scale(0.95);
+        }
+
+        .sequence-btn.correct {
+            background: #28a745;
+            border-color: #218838;
+        }
+
+        .sequence-btn.wrong {
+            background: #dc3545;
+            border-color: #c82333;
+        }
+
+        /* Result Modal */
+        .result-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+        }
+
+        .result-content {
+            background: white;
+            padding: 35px;
+            border-radius: 20px;
+            max-width: 480px;
+            text-align: center;
+            animation: slideIn 0.5s;
+        }
+
+        .result-icon {
+            font-size: 3.5em;
+            margin-bottom: 15px;
+        }
+
+        .result-title {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #DC143C;
+        }
+
+        .result-message {
+            line-height: 1.6;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #DC143C 0%, #8B0000 100%);
+            color: white;
+            border: none;
+            padding: 12px 35px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+        }
+
+        .start-screen {
+            text-align: center;
+            padding: 35px;
+        }
+
+        .start-title {
+            font-size: 2.2em;
+            margin-bottom: 18px;
+            color: #DC143C;
+        }
+
+        .start-description {
+            text-align: left;
+            line-height: 1.7;
+            color: #666;
+            max-width: 600px;
+            margin: 40px auto;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>🚛 Đường Trường Kháng Chiến</h1>
+            <p>Mô phỏng cuộc kháng chiến chống Mỹ cứu nước (1965-1975)</p>
+        </div>
+
+        <div class="game-content">
+            <div id="startScreen" class="start-screen">
+                <div class="start-title">🎮 Chào mừng đến với trò chơi!</div>
+                <div class="start-description">
+                    <p><strong>Nhiệm vụ của bạn:</strong> Điều khiển xe quân sự vượt qua vòng vây của địch và đưa ra các quyết định chiến lược!</p>
+                    <p><strong>Cách chơi:</strong></p>
+                    <p>🎮 Phím ← → hoặc A D để di chuyển xe<br>
+                    💣 Tránh chướng ngại vật: 💣 bom, ✈️ máy bay, 🚀 tên lửa<br>
+                    📋 Mỗi 5 giây sẽ có 1 quyết định chiến lược (tổng 10 quyết định)<br>
+                    💥 Đụng chướng ngại = hoàn thành minigame chiến thuật<br>
+                    ❤️ Có 3 mạng - hết mạng hoặc mất cân bằng = thua!</p>
+                    <p><strong>Chiến thắng:</strong> Hoàn thành 10 quyết định với cân bằng chiến lược (-4 đến +4)</p>
+                </div>
+                <button class="btn" onclick="startGame()">🚀 Bắt đầu hành trình</button>
+            </div>
+
+            <div id="gameScreen" class="hidden">
+                <div class="controls-hint">
+                    🎮 Điều khiển: Phím ← → hoặc A D để di chuyển xe quân sự
+                </div>
+
+                <div class="stage-display">
+                    📍 Quyết định <span id="currentStage">1</span>/10
+                </div>
+
+                <div class="game-hud">
+                    <div class="hud-stat">
+                        <div class="hud-stat-header">
+                            <span>❤️</span>
+                            <span>Ổn định Hậu phương</span>
+                        </div>
+                        <div class="hud-stat-value" id="stabilityValue">10</div>
+                        <div class="hud-stat-bar">
+                            <div class="hud-stat-fill" id="stabilityBar" style="width: 100%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="hud-stat">
+                        <div class="hud-stat-header">
+                            <span>💰</span>
+                            <span>Nguồn lực</span>
+                        </div>
+                        <div class="hud-stat-value" id="budgetValue">10</div>
+                        <div class="hud-stat-bar">
+                            <div class="hud-stat-fill" id="budgetBar" style="width: 100%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="hud-stat">
+                        <div class="hud-stat-header">
+                            <span>💚</span>
+                            <span>Mạng</span>
+                        </div>
+                        <div class="hud-stat-value" id="healthValue">3</div>
+                    </div>
+                </div>
+
+                <div class="balance-display">
+                    <div class="balance-title">⚖️ Cân bằng Chiến lược</div>
+                    <div class="balance-scale">
+                        <span>Phòng thủ</span>
+                        <div class="balance-track">
+                            <div class="balance-pointer" id="balancePointer"></div>
+                        </div>
+                        <span>Tiến công</span>
+                    </div>
+                </div>
+
+                <div class="game-canvas" id="gameCanvas">
+                    <div class="game-vehicle" id="gameVehicle">🚛</div>
+                    <div class="game-road"></div>
+                    <div class="game-paused" id="gamePaused">⏸️ TẠM DỪNG</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Minigame Modal -->
+    <div class="minigame-modal" id="minigameModal">
+        <div class="minigame-content">
+            <div class="minigame-timer">⏱️ <span id="minigameTimer">30</span>s</div>
+            
+            <!-- Question Minigame -->
+            <div id="questionGame">
+                <div class="minigame-question">
+                    <div class="minigame-title" id="minigameTitle"></div>
+                    <div class="minigame-description" id="minigameDescription"></div>
+                    <div class="minigame-relation" id="minigameRelation"></div>
+                </div>
+                <div class="choices" id="minigameChoices"></div>
+            </div>
+
+            <!-- Repair Minigame -->
+            <div id="repairGame" class="repair-game">
+                <div class="minigame-question">
+                    <div class="minigame-title">🔧 Sửa chữa xe!</div>
+                    <div class="minigame-description">Nhấp các chỗ hư hỏng (đỏ 💥) để sửa!</div>
+                </div>
+                <div class="repair-grid" id="repairGrid"></div>
+            </div>
+
+            <!-- Memory Game -->
+            <div id="memoryGame" class="repair-game">
+                <div class="minigame-question">
+                    <div class="minigame-title">🧠 Trò chơi trí nhớ!</div>
+                    <div class="minigame-description">Tìm các cặp biểu tượng giống nhau!</div>
+                </div>
+                <div class="memory-grid" id="memoryGrid"></div>
+            </div>
+
+            <!-- Sequence Game -->
+            <div id="sequenceGame" class="repair-game">
+                <div class="minigame-question">
+                    <div class="minigame-title">🎯 Nhớ trình tự!</div>
+                    <div class="minigame-description">Nhớ và lặp lại trình tự các nút!</div>
+                </div>
+                <div class="sequence-display" id="sequenceDisplay"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div class="result-modal" id="resultModal">
+        <div class="result-content">
+            <div class="result-icon" id="resultIcon"></div>
+            <div class="result-title" id="resultTitle"></div>
+            <div class="result-message" id="resultMessage"></div>
+            <button class="btn" onclick="restartGame()">🔄 Chơi lại</button>
+        </div>
+    </div>
+
+    <script>
+        let gameState = {
+            health: 3,
+            stability: 10,
+            budget: 10,
+            balance: 0,
+            stage: 1,
+            vehiclePosition: 50,
+            isPlaying: false,
+            isPaused: false,
+            obstacles: [],
+            timeSinceLastQuestion: 0
+        };
+
+        let gameInterval, obstacleInterval, questionInterval, minigameTimer;
+        let minigameTimeLeft, memoryFlipped = [], memoryMatched = 0;
+        let sequencePattern = [], sequenceInput = [], sequenceShowing = false;
+
+        const obstacleTypes = ['💣', '✈️', '🚀'];
+        const memoryIcons = ['⭐', '🎖️', '🏆', '🚩', '⚔️', '🛡️', '💪', '🔥'];
+        
+        const strategyQuestions = [
+            {
+                title: "Mỹ đổ bộ Đà Nẵng (8/3/1965)",
+                relation: "Chiến lược cục bộ của Mỹ",
+                description: "Quân Mỹ và đồng minh tham chiến trực tiếp tại miền Nam. Cần quyết định chiến lược ứng phó.",
+                choices: [
+                    { text: "⚔️ Tiến công mạnh mẽ ngay", consequence: "⚖️ +3 | 💰 -2 | ❤️ -2", effect: { balance: 3, budget: -2, stability: -2 } },
+                    { text: "🛡️ Củng cố lực lượng trước", consequence: "⚖️ 0 | 💰 -1 | ❤️ +2", effect: { balance: 0, budget: -1, stability: 2 } },
+                    { text: "🎯 Đánh du kích chờ cơ hội", consequence: "⚖️ -2 | 💰 +1 | ❤️ +1", effect: { balance: -2, budget: 1, stability: 1 } }
+                ]
+            },
+            {
+                title: "Chiến tranh phá hoại miền Bắc",
+                relation: "Bảo vệ hậu phương",
+                description: "Mỹ dùng không quân, hải quân đánh phá miền Bắc để ngăn chi viện miền Nam.",
+                choices: [
+                    { text: "🚀 Tập trung phòng không", consequence: "⚖️ -3 | 💰 -2 | ❤️ +3", effect: { balance: -3, budget: -2, stability: 3 } },
+                    { text: "⚖️ Vừa phòng thủ vừa sản xuất", consequence: "⚖️ 0 | 💰 0 | ❤️ +1", effect: { balance: 0, budget: 0, stability: 1 } },
+                    { text: "🏭 Ưu tiên sản xuất chiến tranh", consequence: "⚖️ +2 | 💰 +2 | ❤️ -2", effect: { balance: 2, budget: 2, stability: -2 } }
+                ]
+            },
+            {
+                title: "Chuyển hướng kinh tế thời chiến",
+                relation: "Từ XHCN sang kinh tế chiến tranh",
+                description: "Cần chuyển đổi kinh tế từ xây dựng CNXH sang phục vụ kháng chiến.",
+                choices: [
+                    { text: "⚙️ Chuyển toàn bộ sang chiến tranh", consequence: "⚖️ +3 | 💰 -3 | ❤️ -1", effect: { balance: 3, budget: -3, stability: -1 } },
+                    { text: "⚖️ Vừa xây dựng vừa chiến đấu", consequence: "⚖️ 0 | 💰 -1 | ❤️ +1", effect: { balance: 0, budget: -1, stability: 1 } },
+                    { text: "🏗️ Tiếp tục xây dựng CNXH", consequence: "⚖️ -3 | 💰 +1 | ❤️ -2", effect: { balance: -3, budget: 1, stability: -2 } }
+                ]
+            },
+            {
+                title: "Tổng tiến công Tết Mậu Thân 1968",
+                relation: "Chiến lược tổng tiến công",
+                description: "Cơ hội mở cuộc tổng tiến công vào dịp Tết để đánh bại chiến lược cục bộ của Mỹ.",
+                choices: [
+                    { text: "🔥 Tổng tiến công toàn diện", consequence: "⚖️ +3 | 💰 -3 | ❤️ +2", effect: { balance: 3, budget: -3, stability: 2 } },
+                    { text: "🎯 Tiến công những mục tiêu quan trọng", consequence: "⚖️ +1 | 💰 -1 | ❤️ +1", effect: { balance: 1, budget: -1, stability: 1 } },
+                    { text: "⏸️ Chờ thời cơ tốt hơn", consequence: "⚖️ -2 | 💰 +1 | ❤️ -1", effect: { balance: -2, budget: 1, stability: -1 } }
+                ]
+            },
+            {
+                title: "Đàm phán Paris (5/1968)",
+                relation: "Ngoại giao và quân sự",
+                description: "Mỹ đề nghị đàm phán tại Paris. Quyết định chiến lược vừa đánh vừa đàm.",
+                choices: [
+                    { text: "🤝 Tập trung đàm phán", consequence: "⚖️ -3 | 💰 +2 | ❤️ +1", effect: { balance: -3, budget: 2, stability: 1 } },
+                    { text: "⚔️🤝 Vừa đánh vừa đàm", consequence: "⚖️ 0 | 💰 -1 | ❤️ +2", effect: { balance: 0, budget: -1, stability: 2 } },
+                    { text: "⚔️ Từ chối, tập trung đánh", consequence: "⚖️ +3 | 💰 -2 | ❤️ -1", effect: { balance: 3, budget: -2, stability: -1 } }
+                ]
+            },
+            {
+                title: "Chiến lược Việt Nam hóa chiến tranh",
+                relation: "Thay đổi chiến lược của Mỹ",
+                description: "Mỹ rút dần quân, để quân Sài Gòn đánh thay. Cần điều chỉnh chiến thuật.",
+                choices: [
+                    { text: "⚡ Đánh nhanh trước khi địch củng cố", consequence: "⚖️ +2 | 💰 -2 | ❤️ 0", effect: { balance: 2, budget: -2, stability: 0 } },
+                    { text: "📊 Tích lũy lực lượng từng bước", consequence: "⚖️ 0 | 💰 0 | ❤️ +1", effect: { balance: 0, budget: 0, stability: 1 } },
+                    { text: "🛡️ Tăng cường phòng thủ", consequence: "⚖️ -2 | 💰 +1 | ❤️ +2", effect: { balance: -2, budget: 1, stability: 2 } }
+                ]
+            },
+            {
+                title: "Đường Hồ Chí Minh",
+                relation: "Huyết mạch chi viện",
+                description: "Cần quyết định mức độ đầu tư cho tuyến đường chi viện chiến lược này.",
+                choices: [
+                    { text: "🛣️ Đầu tư lớn mở rộng đường", consequence: "⚖️ +2 | 💰 -3 | ❤️ +2", effect: { balance: 2, budget: -3, stability: 2 } },
+                    { text: "🚚 Duy trì mức hiện tại", consequence: "⚖️ 0 | 💰 -1 | ❤️ +1", effect: { balance: 0, budget: -1, stability: 1 } },
+                    { text: "🌿 Giảm chi viện, tăng tự lực", consequence: "⚖️ -2 | 💰 +1 | ❤️ -1", effect: { balance: -2, budget: 1, stability: -1 } }
+                ]
+            },
+            {
+                title: "Chiến dịch Xuân 1972",
+                relation: "Tiến công chiến lược",
+                description: "Mỹ đã rút hầu hết quân. Đây là cơ hội mở chiến dịch lớn.",
+                choices: [
+                    { text: "🔥 Mở chiến dịch quy mô lớn", consequence: "⚖️ +3 | 💰 -3 | ❤️ +1", effect: { balance: 3, budget: -3, stability: 1 } },
+                    { text: "🎯 Tiến công có chọn lọc", consequence: "⚖️ +1 | 💰 -1 | ❤️ +1", effect: { balance: 1, budget: -1, stability: 1 } },
+                    { text: "⏳ Chờ Mỹ rút hết", consequence: "⚖️ -2 | 💰 +1 | ❤️ 0", effect: { balance: -2, budget: 1, stability: 0 } }
+                ]
+            },
+            {
+                title: "Hiệp định Paris 27/1/1973",
+                relation: "Thắng lợi ngoại giao",
+                description: "Mỹ ký hiệp định Paris. Quyết định chiến lược tiếp theo.",
+                choices: [
+                    { text: "⚔️ Tiếp tục tiến công giải phóng", consequence: "⚖️ +3 | 💰 -2 | ❤️ 0", effect: { balance: 3, budget: -2, stability: 0 } },
+                    { text: "🤝 Thực hiện hiệp định", consequence: "⚖️ -2 | 💰 +2 | ❤️ +2", effect: { balance: -2, budget: 2, stability: 2 } },
+                    { text: "⚖️ Vừa chờ vừa chuẩn bị", consequence: "⚖️ 0 | 💰 0 | ❤️ +1", effect: { balance: 0, budget: 0, stability: 1 } }
+                ]
+            },
+            {
+                title: "Chiến dịch Hồ Chí Minh 1975",
+                relation: "Tổng tiến công giải phóng",
+                description: "Thời cơ cuối cùng để giải phóng hoàn toàn miền Nam, thống nhất đất nước.",
+                choices: [
+                    { text: "⚡ Tổng tiến công nhanh gọn", consequence: "⚖️ +3 | 💰 -3 | ❤️ +3", effect: { balance: 3, budget: -3, stability: 3 } },
+                    { text: "📊 Tiến công từng bước", consequence: "⚖️ +1 | 💰 -1 | ❤️ +2", effect: { balance: 1, budget: -1, stability: 2 } },
+                    { text: "🛡️ Củng cố trước khi đánh", consequence: "⚖️ -1 | 💰 0 | ❤️ +1", effect: { balance: -1, budget: 0, stability: 1 } }
+                ]
+            }
+        ];
+
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            
+            gameState = {
+                health: 3,
+                stability: 10,
+                budget: 10,
+                balance: 0,
+                stage: 1,
+                vehiclePosition: 50,
+                isPlaying: true,
+                isPaused: false,
+                obstacles: [],
+                timeSinceLastQuestion: 0
+            };
+            
+            updateHUD();
+            startGameLoop();
+            document.addEventListener('keydown', handleKeyPress);
+        }
+
+        function handleKeyPress(e) {
+            if (!gameState.isPlaying || gameState.isPaused) return;
+            
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                gameState.vehiclePosition = Math.max(5, gameState.vehiclePosition - 5);
+            } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                gameState.vehiclePosition = Math.min(95, gameState.vehiclePosition + 5);
+            }
+            
+            document.getElementById('gameVehicle').style.left = gameState.vehiclePosition + '%';
+        }
+
+        function startGameLoop() {
+            obstacleInterval = setInterval(() => {
+                if (!gameState.isPaused) spawnObstacle();
+            }, 1500);
+
+            gameInterval = setInterval(() => {
+                if (!gameState.isPaused) {
+                    moveObstacles();
+                    checkCollisions();
+                    gameState.timeSinceLastQuestion += 50;
+                    
+                    if (gameState.timeSinceLastQuestion >= 5000 && gameState.stage <= 10) {
+                        gameState.timeSinceLastQuestion = 0;
+                        showStrategyQuestion();
+                    }
+                }
+            }, 50);
+        }
+
+        function spawnObstacle() {
+            const canvas = document.getElementById('gameCanvas');
+            const obstacle = document.createElement('div');
+            obstacle.className = 'game-obstacle';
+            obstacle.textContent = obstacleTypes[Math.floor(Math.random() * obstacleTypes.length)];
+            obstacle.style.left = (Math.random() * 80 + 10) + '%';
+            obstacle.style.top = '-50px';
+            
+            gameState.obstacles.push({ element: obstacle, top: -50, left: parseFloat(obstacle.style.left) });
+            canvas.appendChild(obstacle);
+        }
+
+        function moveObstacles() {
+            const canvasHeight = document.getElementById('gameCanvas').offsetHeight;
+            
+            gameState.obstacles.forEach((obs, index) => {
+                obs.top += 3;
+                obs.element.style.top = obs.top + 'px';
+                
+                if (obs.top > canvasHeight) {
+                    obs.element.remove();
+                    gameState.obstacles.splice(index, 1);
+                }
+            });
+        }
+
+        function checkCollisions() {
+            const vehicle = document.getElementById('gameVehicle');
+            const vehicleRect = vehicle.getBoundingClientRect();
+            
+            gameState.obstacles.forEach((obs, index) => {
+                const obsRect = obs.element.getBoundingClientRect();
+                
+                if (!(vehicleRect.right < obsRect.left || vehicleRect.left > obsRect.right || 
+                      vehicleRect.bottom < obsRect.top || vehicleRect.top > obsRect.bottom)) {
+                    obs.element.remove();
+                    gameState.obstacles.splice(index, 1);
+                    handleCollision();
+                }
+            });
+        }
+
+        function showStrategyQuestion() {
+            pauseGame();
+            const question = strategyQuestions[(gameState.stage - 1) % strategyQuestions.length];
+            
+            document.getElementById('questionGame').style.display = 'block';
+            document.getElementById('repairGame').style.display = 'none';
+            document.getElementById('memoryGame').style.display = 'none';
+            document.getElementById('sequenceGame').style.display = 'none';
+            
+            document.getElementById('minigameTitle').textContent = question.title;
+            document.getElementById('minigameDescription').textContent = question.description;
+            document.getElementById('minigameRelation').textContent = `📌 ${question.relation}`;
+            
+            const choicesContainer = document.getElementById('minigameChoices');
+            choicesContainer.innerHTML = '';
+            
+            question.choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.innerHTML = `
+                    <div class="choice-title">${choice.text}</div>
+                    <div class="choice-consequence">${choice.consequence}</div>
+                `;
+                btn.onclick = () => answerStrategyQuestion(choice.effect);
+                choicesContainer.appendChild(btn);
+            });
+            
+            minigameTimeLeft = 30;
+            document.getElementById('minigameTimer').textContent = minigameTimeLeft;
+            document.getElementById('minigameModal').style.display = 'flex';
+            
+            minigameTimer = setInterval(() => {
+                minigameTimeLeft--;
+                document.getElementById('minigameTimer').textContent = minigameTimeLeft;
+                if (minigameTimeLeft <= 0) {
+                    clearInterval(minigameTimer);
+                    endGame(false, 'timeout');
+                }
+            }, 1000);
+        }
+
+        function answerStrategyQuestion(effect) {
+            clearInterval(minigameTimer);
+            
+            gameState.balance += effect.balance;
+            gameState.budget += effect.budget;
+            gameState.stability += effect.stability;
+            
+            updateHUD();
+            
+            if (gameState.balance <= -5 || gameState.balance >= 5) {
+                endGame(false, 'balance');
+                return;
+            }
+            if (gameState.stability <= 0) {
+                endGame(false, 'stability');
+                return;
+            }
+            if (gameState.budget <= 0) {
+                endGame(false, 'budget');
+                return;
+            }
+            
+            gameState.stage++;
+            document.getElementById('currentStage').textContent = gameState.stage;
+            
+            if (gameState.stage > 10) {
+                endGame(true);
+                return;
+            }
+            
+            document.getElementById('minigameModal').style.display = 'none';
+            resumeGame();
+        }
+
+        function handleCollision() {
+            pauseGame();
+            
+            const types = ['repair', 'memory', 'sequence'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            
+            document.getElementById('questionGame').style.display = 'none';
+            document.getElementById('repairGame').style.display = 'none';
+            document.getElementById('memoryGame').style.display = 'none';
+            document.getElementById('sequenceGame').style.display = 'none';
+            
+            if (type === 'repair') startRepairGame();
+            else if (type === 'memory') startMemoryGame();
+            else startSequenceGame();
+        }
+
+        function startRepairGame() {
+            document.getElementById('repairGame').style.display = 'block';
+            const grid = document.getElementById('repairGrid');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < 16; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'repair-cell';
+                if (Math.random() < 0.3) {
+                    cell.classList.add('hole');
+                    cell.textContent = '💥';
+                } else {
+                    cell.textContent = '🔧';
+                }
+                cell.onclick = () => {
+                    if (cell.classList.contains('hole')) {
+                        cell.classList.remove('hole');
+                        cell.classList.add('fixed');
+                        cell.textContent = '✅';
+                        if (document.querySelectorAll('.repair-cell.hole').length === 0) {
+                            clearInterval(minigameTimer);
+                            document.getElementById('minigameModal').style.display = 'none';
+                            resumeGame();
+                        }
+                    }
+                };
+                grid.appendChild(cell);
+            }
+            
+            startMinigameTimer();
+        }
+
+        function startMemoryGame() {
+            document.getElementById('memoryGame').style.display = 'block';
+            const grid = document.getElementById('memoryGrid');
+            grid.innerHTML = '';
+            memoryFlipped = [];
+            memoryMatched = 0;
+            
+            const icons = [...memoryIcons.slice(0, 6), ...memoryIcons.slice(0, 6)].sort(() => Math.random() - 0.5);
+            
+            icons.forEach((icon, i) => {
+                const card = document.createElement('div');
+                card.className = 'memory-card';
+                card.textContent = icon;
+                card.dataset.icon = icon;
+                card.dataset.index = i;
+                card.onclick = () => flipCard(card);
+                grid.appendChild(card);
+            });
+            
+            startMinigameTimer();
+        }
+
+        function flipCard(card) {
+            if (card.classList.contains('flipped') || card.classList.contains('matched') || memoryFlipped.length >= 2) return;
+            
+            card.classList.add('flipped');
+            memoryFlipped.push(card);
+            
+            if (memoryFlipped.length === 2) {
+                if (memoryFlipped[0].dataset.icon === memoryFlipped[1].dataset.icon) {
+                    memoryFlipped.forEach(c => c.classList.add('matched'));
+                    memoryMatched += 2;
+                    memoryFlipped = [];
+                    
+                    if (memoryMatched === 12) {
+                        clearInterval(minigameTimer);
+                        document.getElementById('minigameModal').style.display = 'none';
+                        resumeGame();
+                    }
+                } else {
+                    setTimeout(() => {
+                        memoryFlipped.forEach(c => c.classList.remove('flipped'));
+                        memoryFlipped = [];
+                    }, 800);
+                }
+            }
+        }
+
+        function startSequenceGame() {
+            document.getElementById('sequenceGame').style.display = 'block';
+            const display = document.getElementById('sequenceDisplay');
+            display.innerHTML = '';
+            
+            const icons = ['🔴', '🟢', '🔵', '🟡', '🟠', '🟣', '⚪', '⚫', '🟤'];
+            sequencePattern = [];
+            sequenceInput = [];
+            sequenceShowing = true;
+            
+            for (let i = 0; i < 9; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'sequence-btn';
+                btn.textContent = icons[i];
+                btn.dataset.index = i;
+                btn.onclick = () => {
+                    if (sequenceShowing) return;
+                    sequenceInput.push(i);
+                    btn.classList.add('active');
+                    setTimeout(() => btn.classList.remove('active'), 200);
+                    checkSequence();
+                };
+                display.appendChild(btn);
+            }
+            
+            for (let i = 0; i < 4; i++) {
+                sequencePattern.push(Math.floor(Math.random() * 9));
+            }
+            
+            showSequence(display);
+        }
+
+        function showSequence(display) {
+            let i = 0;
+            const interval = setInterval(() => {
+                if (i > 0) {
+                    display.children[sequencePattern[i-1]].classList.remove('active');
+                }
+                if (i < sequencePattern.length) {
+                    display.children[sequencePattern[i]].classList.add('active');
+                    i++;
+                } else {
+                    display.children[sequencePattern[i-1]].classList.remove('active');
+                    clearInterval(interval);
+                    sequenceShowing = false;
+                }
+            }, 600);
+            
+            startMinigameTimer();
+        }
+
+        function checkSequence() {
+            const display = document.getElementById('sequenceDisplay');
+            
+            for (let i = 0; i < sequenceInput.length; i++) {
+                if (sequenceInput[i] !== sequencePattern[i]) {
+                    display.children[sequenceInput[i]].classList.add('wrong');
+                    setTimeout(() => failMinigame(), 500);
+                    return;
+                }
+            }
+            
+            if (sequenceInput.length === sequencePattern.length) {
+                clearInterval(minigameTimer);
+                document.getElementById('minigameModal').style.display = 'none';
+                resumeGame();
+            }
+        }
+
+        function startMinigameTimer() {
+            minigameTimeLeft = 25;
+            document.getElementById('minigameTimer').textContent = minigameTimeLeft;
+            document.getElementById('minigameModal').style.display = 'flex';
+            
+            minigameTimer = setInterval(() => {
+                minigameTimeLeft--;
+                document.getElementById('minigameTimer').textContent = minigameTimeLeft;
+                if (minigameTimeLeft <= 0) {
+                    clearInterval(minigameTimer);
+                    failMinigame();
+                }
+            }, 1000);
+        }
+
+        function failMinigame() {
+            clearInterval(minigameTimer);
+            document.getElementById('minigameModal').style.display = 'none';
+            
+            gameState.health--;
+            updateHUD();
+            
+            if (gameState.health <= 0) {
+                endGame(false, 'health');
+            } else {
+                resumeGame();
+            }
+        }
+
+        function pauseGame() {
+            gameState.isPaused = true;
+            document.getElementById('gamePaused').style.display = 'block';
+        }
+
+        function resumeGame() {
+            gameState.isPaused = false;
+            document.getElementById('gamePaused').style.display = 'none';
+        }
+
+        function updateHUD() {
+            document.getElementById('stabilityValue').textContent = Math.max(0, gameState.stability);
+            document.getElementById('stabilityBar').style.width = `${Math.min(100, (gameState.stability / 10) * 100)}%`;
+            
+            document.getElementById('budgetValue').textContent = Math.max(0, gameState.budget);
+            document.getElementById('budgetBar').style.width = `${Math.min(100, (gameState.budget / 10) * 100)}%`;
+            
+            document.getElementById('healthValue').textContent = gameState.health;
+            
+            const position = ((gameState.balance + 4) / 8) * 100;
+            document.getElementById('balancePointer').style.left = `${position}%`;
+        }
+
+        function endGame(won, reason) {
+            gameState.isPlaying = false;
+            clearInterval(gameInterval);
+            clearInterval(obstacleInterval);
+            clearInterval(minigameTimer);
+            
+            document.getElementById('minigameModal').style.display = 'none';
+            
+            const modal = document.getElementById('resultModal');
+            const icon = document.getElementById('resultIcon');
+            const title = document.getElementById('resultTitle');
+            const message = document.getElementById('resultMessage');
+
+            if (won) {
+                icon.textContent = '🏆';
+                title.textContent = 'Chiến thắng vĩ đại!';
+                message.innerHTML = `
+                    <p>Xin chúc mừng! Bạn đã hoàn thành 10 quyết định chiến lược và giải phóng miền Nam, thống nhất đất nước!</p>
+                    <p><strong>Kết quả:</strong></p>
+                    <p>❤️ Ổn định Hậu phương: ${gameState.stability}/10</p>
+                    <p>💰 Nguồn lực: ${gameState.budget}/10</p>
+                    <p>⚖️ Cân bằng: ${gameState.balance}/4</p>
+                    <p>💚 Mạng còn: ${gameState.health}/3</p>
+                    <p><em>"Không có gì quý hơn độc lập, tự do!"</em></p>
+                `;
+            } else {
+                icon.textContent = '😥';
+                title.textContent = 'Chưa thành công';
+                let reasonText = '';
+                if (reason === 'health') {
+                    reasonText = '<strong>Hết mạng!</strong> Bạn đã va chạm quá nhiều chướng ngại vật.';
+                } else if (reason === 'balance') {
+                    reasonText = gameState.balance <= -5 ? 
+                        '<strong>Lệch về phòng thủ!</strong> Mất đà tiến công, địch chiếm thế chủ động.' :
+                        '<strong>Lệch về tiến công!</strong> Hậu phương không vững, không thể chiến đấu lâu dài.';
+                } else if (reason === 'stability') {
+                    reasonText = '<strong>Hậu phương mất ổn định!</strong> Nhân dân mất niềm tin vào kháng chiến.';
+                } else if (reason === 'budget') {
+                    reasonText = '<strong>Nguồn lực cạn kiệt!</strong> Không còn khả năng tiếp tục kháng chiến.';
+                } else if (reason === 'timeout') {
+                    reasonText = '<strong>Hết thời gian quyết định!</strong> Bạn không đưa ra quyết định kịp thời.';
+                }
+                message.innerHTML = `
+                    <p>${reasonText}</p>
+                    <p><strong>Quyết định ${gameState.stage}/10</strong></p>
+                    <p>❤️ Ổn định: ${Math.max(0, gameState.stability)}/10</p>
+                    <p>💰 Nguồn lực: ${Math.max(0, gameState.budget)}/10</p>
+                    <p>⚖️ Cân bằng: ${gameState.balance}/4</p>
+                    <p>💚 Mạng: ${gameState.health}/3</p>
+                `;
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        function restartGame() {
+            document.removeEventListener('keydown', handleKeyPress);
+            gameState.obstacles.forEach(obs => obs.element.remove());
+            gameState.obstacles = [];
+            
+            document.getElementById('resultModal').style.display = 'none';
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+            document.getElementById('gameVehicle').style.left = '50%';
+        }
+    </script>
+</body>
+</html>
